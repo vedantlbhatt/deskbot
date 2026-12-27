@@ -1,0 +1,17 @@
+.DS_Store
+.claude/
+node_modules/
+.env*
+*.pem
+*.key
+__pycache__/
+
+# older builds and big previews
+*.bin
+!deskbot-saanjhh-flipped-APP.bin
+preview-new-eyes.gif
+
+# compiled test programs
+src/robot-source-code/tests/tz_test
+src/robot-source-code/tests/dt_*
+src/robot-source-code/tests/mt_*

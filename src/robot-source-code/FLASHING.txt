@@ -1,0 +1,27 @@
+LOADING THE READY-MADE SOFTWARE WITHOUT THE ARDUINO PROGRAM
+===========================================================
+Each prebuilt-* folder holds one file whose name ends in ONEFILE.bin. It is the whole robot software for that board.
+(The three smaller files beside it are robot deskbot-a in pieces, for people who use other tools.)
+
+On a Mac or PC with Python installed, in a terminal:
+
+    python -m pip install esptool
+    python -m esptool --chip esp32s3 --port PORT erase-flash
+    python -m esptool --chip esp32s3 --port PORT write-flash 0x0 deskbot-max-xl-ONEFILE.bin
+
+(esptool before version 5 spells these "erase_flash" and "write_flash"; version 5 accepts both.)
+Run the last command from inside the folder that holds the file, or give the file's full path.
+
+PORT is the name your computer gives the board when you plug it in with a USB-C data cable:
+  Mac:      something like /dev/cu.usbmodem1101   (list them with: ls /dev/cu.usbmodem*)
+  Windows:  something like COM5                   (Device Manager, Ports)
+Leave "--port PORT" out and esptool tries to find the board by itself.
+If it cannot connect: hold the unit's BOOT button, press and let go of RST, let go of BOOT, and run the command again.
+When it finishes, press RST once if the screen stays dark.
+
+Max XL (2.41-inch unit): deskbot-max-xl-ONEFILE.bin is robot "deskbot-a"; deskbot-max-xl-robot-b-ONEFILE.bin is the second
+robot, "deskbot-b" (the two must have different names). If the picture is upside down when the unit's socket strip edge is
+up, load the file with "flipped" in its name instead. Other settings need the Arduino route (firmware/deskbot/config.h).
+After loading, the screen shows a WiFi name and, along the bottom, "screen board V1" or "screen board V2" and "touch ok".
+To put the maker's own demo back on a 2.41-inch unit: github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.41, folder firmware.
+There is one file for V1 boards and one for V2 boards; use the one for the version our splash screen showed.
