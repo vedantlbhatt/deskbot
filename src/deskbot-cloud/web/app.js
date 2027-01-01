@@ -37,7 +37,7 @@ function draw(t) {
   if (!played) face(eyes, online ? moodFace() : 'Asleep');
   $('#idle').setAttribute('aria-pressed', !!S.idle);
   const n = S.album || 0; $('#count').textContent = n ? `${n} photo${n === 1 ? '' : 's'} on the robot` : 'No photos yet'; $('#ashow').disabled = !n; $('#ashow').textContent = S.mode === 4 ? 'Next photo' : 'Show album';
-  if (!holding && !busy && !sending && Date.now() - steered > 4000) aim(S.pan || 0, S.nod || 0);   // an old answer must not pull the head back
+  if (!holding && !busy && !sending && Date.now() - steered > 4000) aim(S.pan || 0, (S.nod || 0) * tilt());   // an old answer must not pull the head back
 }
 let played = 0;
 function show(name) {
@@ -62,9 +62,10 @@ function glide() {                                                   // once per
   eyes.style.transform = `translate(${(sx * .35).toFixed(2)}px,${(sy * -.7).toFixed(2)}px)`; shine.style.transform = `translate(${(sx * -1.6).toFixed(2)}%)`;
   frame = near ? 0 : requestAnimationFrame(glide);
 }
+const tilt = () => S && S.nodInv ? 1 : -1;                            // this robot's nod motor is mounted the other way round: plus tips it down, unless its own Reverse nod setting is on
 async function follow(last) {                                        // the newest position only, a few times a second: many tiny steps make the motors stutter
   steered = Date.now(); if (!last && Math.abs(px - told[0]) < 3 && Math.abs(py - told[1]) < 2) return; next = [px, py]; if (sending) return; sending = true;
-  while (next) { const [p, n] = told = next; next = null; await ask('/api/move', { pan: p.toFixed(1), nod: n.toFixed(1) }); await sleep(120); }
+  while (next) { const [p, n] = told = next; next = null; await ask('/api/move', { pan: p.toFixed(1), nod: (n * tilt()).toFixed(1) }); await sleep(120); }
   sending = false; steered = Date.now();
 }
 stage.onpointerdown = e => { if (editing() || holding || !e.isPrimary || e.target.closest('button')) return; holding = { id: e.pointerId, x: e.clientX, y: e.clientY, p: px, n: py, up: 0 }; try { stage.setPointerCapture(e.pointerId); } catch (x) {} };
