@@ -2,7 +2,7 @@ import Swiper from 'swiper';
 import { EffectCoverflow, FreeMode, Keyboard } from 'swiper/modules';
 import { getStroke } from 'perfect-freehand';
 const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], sleep = ms => new Promise(r => setTimeout(r, ms));
-const head = $('#head'), eyes = $('#eyes'), ink = $('#ink'), say = $('#say'), note = $('#note');
+const bot = $('#bot'), head = $('#head'), eyes = $('#eyes'), ink = $('#ink'), say = $('#say'), note = $('#note');
 const W = 600, H = 450, MAX = 60, TURN = 40, UP = 6, DOWN = 12;     // the head sticks when it is tipped up much further than this
 const STAYS = { Happy: 'happy', Normal: 'neutral', Sleepy: 'sleepy', Surprised: 'surprised', Love: 'love', Wink: 'wink', Sad: 'sad' };   // these faces stay on; the others play once
 let S = {}, tab = 'faces', names = [], cols = 10, tag = '', busy = false, flash = 0, online = false;
@@ -54,7 +54,7 @@ all('[data-t]').forEach(b => b.onclick = () => open(b.dataset.t));
 
 // ---- drag the head: the robot follows
 let holding = null, px = 0, py = 0, sending = false, next = null;
-function aim(p, n) { px = p; py = n; head.style.setProperty('--pan', p); head.style.setProperty('--nod', n); }
+function aim(p, n) { px = p; py = n; bot.style.setProperty('--pan', p); bot.style.setProperty('--nod', n); }
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 async function follow() { next = [px, py]; if (sending) return; sending = true; while (next) { const [p, n] = next; next = null; await ask('/api/move', { pan: p.toFixed(1), nod: n.toFixed(1) }); } sending = false; }
 head.onpointerdown = e => { if (head.classList.contains('editing')) return; holding = [e.clientX, e.clientY, px, py]; head.setPointerCapture(e.pointerId); };

@@ -83,6 +83,8 @@ npm install
 npm run build
 ```
 
+To try the page without a robot, run `node pretend.js` and open http://localhost:8798 (code 123456).
+
 After changing the robot's `gallery.h`, run `python3 make_page.py` in `src/deskbot-cloud` (needs Pillow).
 
 ## Checks
