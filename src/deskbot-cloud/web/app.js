@@ -3,7 +3,7 @@ import { EffectCoverflow, FreeMode, Keyboard } from 'swiper/modules';
 import { getStroke } from 'perfect-freehand';
 const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], sleep = ms => new Promise(r => setTimeout(r, ms));
 const head = $('#head'), eyes = $('#eyes'), ink = $('#ink'), say = $('#say'), note = $('#note');
-const W = 600, H = 450, MAX = 60, TURN = 40, UP = 6, DOWN = 12;     // the head sticks when it is tipped up much further than this
+const W = 600, H = 450, MAX = 60, TURN = 40, UP = 8, DOWN = 12;     // the head sticks when it is tipped up much further than this
 const STAYS = { Happy: 'happy', Normal: 'neutral', Sleepy: 'sleepy', Surprised: 'surprised', Love: 'love', Wink: 'wink', Sad: 'sad' };   // these faces stay on; the others play once
 let S = {}, tab = 'faces', names = [], cols = 10, tag = '', busy = false, flash = 0, online = false;
 
