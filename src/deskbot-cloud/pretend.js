@@ -12,6 +12,7 @@ function act(p, q, b) {
 }
 (async () => { for (; ;) try {
   const h = { Authorization: 'Bearer ' + sec, 'X-Code': '123456' }, r = await fetch(B + '/r/poll', { method: 'POST', headers: h }); if (r.status !== 200) continue;
+  if (process.env.SLOW) await new Promise(r => setTimeout(r, +process.env.SLOW));
   const p = r.headers.get('x-path'), b = Buffer.from(await r.arrayBuffer()), q = (r.headers.get('content-type') || '').includes('urlencoded') ? Object.fromEntries(new URLSearchParams(b.toString())) : {}, [st, out] = act(p, q, b);
   if (p !== '/api/state') console.log(p, JSON.stringify(q), b.length, st);
   await fetch(B + '/r/reply', { method: 'POST', headers: { ...h, 'X-Id': r.headers.get('x-id'), 'X-Status': String(st), 'Content-Type': 'application/json' }, body: JSON.stringify(out) });

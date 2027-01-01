@@ -2,7 +2,7 @@ import Swiper from 'swiper';
 import { EffectCoverflow, FreeMode, Keyboard } from 'swiper/modules';
 import { getStroke } from 'perfect-freehand';
 const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)], sleep = ms => new Promise(r => setTimeout(r, ms));
-const bot = $('#bot'), head = $('#head'), eyes = $('#eyes'), ink = $('#ink'), say = $('#say'), note = $('#note');
+const head = $('#head'), eyes = $('#eyes'), ink = $('#ink'), say = $('#say'), note = $('#note');
 const W = 600, H = 450, MAX = 60, TURN = 40, UP = 6, DOWN = 12;     // the head sticks when it is tipped up much further than this
 const STAYS = { Happy: 'happy', Normal: 'neutral', Sleepy: 'sleepy', Surprised: 'surprised', Love: 'love', Wink: 'wink', Sad: 'sad' };   // these faces stay on; the others play once
 let S = {}, tab = 'faces', names = [], cols = 10, tag = '', busy = false, flash = 0, online = false;
@@ -37,7 +37,7 @@ function draw(t) {
   if (!played) face(eyes, online ? moodFace() : 'Asleep');
   $('#idle').setAttribute('aria-pressed', !!S.idle);
   const n = S.album || 0; $('#count').textContent = n ? `${n} photo${n === 1 ? '' : 's'} on the robot` : 'No photos yet'; $('#ashow').disabled = !n; $('#ashow').textContent = S.mode === 4 ? 'Next photo' : 'Show album';
-  if (!holding && !busy) aim(S.pan || 0, S.nod || 0);
+  if (!holding && !busy && !sending && Date.now() - steered > 4000) aim(S.pan || 0, S.nod || 0);   // an old answer must not pull the head back
 }
 let played = 0;
 function show(name) {
@@ -48,21 +48,34 @@ function show(name) {
 function open(t) {
   tab = t; all('[data-p]').forEach(e => e.hidden = e.dataset.p !== t); all('[data-t]').forEach(b => { b.classList.toggle('on', b.dataset.t === t); b.setAttribute('aria-pressed', b.dataset.t === t); });
   head.classList.toggle('editing', t === 'write' || t === 'draw'); say.hidden = t !== 'write'; ink.hidden = t !== 'draw'; eyes.hidden = !say.hidden || !ink.hidden;
-  if (!busy) over(''); if (t === 'write') say.focus({ preventScroll: true });
+  if (!frame) frame = requestAnimationFrame(glide); if (!busy) over(''); if (t === 'write') say.focus({ preventScroll: true });
 }
 all('[data-t]').forEach(b => b.onclick = () => open(b.dataset.t));
 
-// ---- drag the head: the robot follows
-let holding = null, px = 0, py = 0, sending = false, next = null;
-function aim(p, n) { px = p; py = n; bot.style.setProperty('--pan', p); bot.style.setProperty('--nod', n); }
-const lim = (v, a, b) => Math.max(a, Math.min(b, v));
-async function follow() { next = [px, py]; if (sending) return; sending = true; while (next) { const [p, n] = next; next = null; await ask('/api/move', { pan: p.toFixed(1), nod: n.toFixed(1) }); } sending = false; }
-head.onpointerdown = e => { if (head.classList.contains('editing')) return; holding = [e.clientX, e.clientY, px, py]; head.setPointerCapture(e.pointerId); };
-head.onpointermove = e => { if (!holding) return; aim(lim(holding[2] + (e.clientX - holding[0]) / 3, -TURN, TURN), lim(holding[3] - (e.clientY - holding[1]) / 8, -DOWN, UP)); follow(); };
-head.onpointerup = head.onpointercancel = () => { holding = null; };
-const center = () => { if (head.classList.contains('editing')) return; holding = null; aim(0, 0); follow(); tip('Facing forward'); };
+// ---- drag anywhere around the robot: its head follows the finger, and the real one follows that
+let holding = null, px = 0, py = 0, sx = 0, sy = 0, frame = 0, steered = 0, sending = false, next = null, told = [0, 0];
+const shine = $('.shine'), neck = $('#neck'), stage = $('.stage'), lim = (v, a, b) => Math.max(a, Math.min(b, v)), editing = () => head.classList.contains('editing');
+function aim(p, n) { px = p; py = n; if (!frame) frame = requestAnimationFrame(glide); }
+function glide() {                                                   // once per picture, and only the four things that move
+  const k = holding ? .5 : .2, x = editing() ? 0 : px, y = editing() ? 0 : py; sx += (x - sx) * k; sy += (y - sy) * k; const near = Math.abs(x - sx) + Math.abs(y - sy) < .05; if (near) { sx = x; sy = y; }
+  head.style.transform = `rotateY(${sx.toFixed(2)}deg) rotateX(${(sy * 1.6).toFixed(2)}deg)`; neck.style.transform = `translateZ(-14px) rotateY(${sx.toFixed(2)}deg)`;
+  eyes.style.transform = `translate(${(sx * .35).toFixed(2)}px,${(sy * -.7).toFixed(2)}px)`; shine.style.transform = `translate(${(sx * -1.6).toFixed(2)}%)`;
+  frame = near ? 0 : requestAnimationFrame(glide);
+}
+async function follow(last) {                                        // the newest position only, a few times a second: many tiny steps make the motors stutter
+  steered = Date.now(); if (!last && Math.abs(px - told[0]) < 3 && Math.abs(py - told[1]) < 2) return; next = [px, py]; if (sending) return; sending = true;
+  while (next) { const [p, n] = told = next; next = null; await ask('/api/move', { pan: p.toFixed(1), nod: n.toFixed(1) }); await sleep(120); }
+  sending = false; steered = Date.now();
+}
+stage.onpointerdown = e => { if (editing() || holding || !e.isPrimary || e.target.closest('button')) return; holding = { id: e.pointerId, x: e.clientX, y: e.clientY, p: px, n: py, up: 0 }; try { stage.setPointerCapture(e.pointerId); } catch (x) {} };
+stage.onpointermove = e => {
+  const h = holding; if (!h || e.pointerId !== h.id) return; const dy = e.clientY - h.y; if (!h.up && Math.abs(dy) > 18) h.up = Math.sign(dy) * 18;   // a sideways drag does not nod by accident
+  aim(lim(h.p + (e.clientX - h.x) * 80 / stage.clientWidth, -TURN, TURN), h.up ? lim(h.n - (dy - h.up) / 7, -DOWN, UP) : h.n); follow();
+};
+stage.onpointerup = stage.onpointercancel = stage.onlostpointercapture = e => { if (!holding || e.pointerId !== holding.id) return; holding = null; follow(true); };
+const center = () => { if (editing()) return; holding = null; aim(0, 0); follow(true); tip('Facing forward'); };
 head.ondblclick = $('#center').onclick = center;
-head.onkeydown = e => { const d = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 2], ArrowDown: [0, -2] }[e.key]; if (!d || e.target !== head || head.classList.contains('editing')) return; e.preventDefault(); aim(lim(px + d[0], -TURN, TURN), lim(py + d[1], -DOWN, UP)); follow(); };
+head.onkeydown = e => { const d = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 2], ArrowDown: [0, -2] }[e.key]; if (!d || e.target !== head || editing()) return; e.preventDefault(); aim(lim(px + d[0], -TURN, TURN), lim(py + d[1], -DOWN, UP)); follow(true); };
 
 // ---- faces
 async function deck() {
@@ -77,6 +90,7 @@ $('#idle').onclick = () => tell('/api/config', { idle: S.idle ? 0 : 1 }, S.idle 
 
 // ---- write
 $('#wclear').onclick = () => { say.value = ''; say.focus(); };
+say.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#wsend').click(); } };      // the phone's keyboard covers Send
 $('#wsend').onclick = async () => { const t = say.value.trim(); if (!t) return tip('Write something first'); say.blur(); await tell('/api/text', { t }, 'Sent. Look at the robot!'); };
 
 // ---- draw, with pressure-like ink

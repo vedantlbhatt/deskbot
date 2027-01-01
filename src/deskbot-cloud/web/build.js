@@ -6,6 +6,6 @@ const js = es.buildSync({ entryPoints: ['app.js'], bundle: true, minify: true, w
 const css = es.buildSync({ entryPoints: ['style.css'], bundle: true, minify: true, write: false, target: 'safari15' }).outputFiles[0].text;
 const layers = n => `<span class="print" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i style="--i:${i + 1}"></i>`).join('')}</span>`;      // the robot's depth: thin slices, one behind the other, like a 3D print
 const fill = (f, o) => Object.entries(o).reduce((s, [k, v]) => s.split(k).join(v), fs.readFileSync(f, 'utf8'));
-fs.writeFileSync('../page.html', fill('index.html', { '/*CSS*/': face + css, '/*JS*/': js, '<!--16-->': layers(16), '<!--10-->': layers(10) }));
-fs.writeFileSync('../pair.html', fill('pair.html', { '/*CSS*/': face + css, '<!--16-->': layers(16), '<!--10-->': layers(10) }));
+fs.writeFileSync('../page.html', fill('index.html', { '/*CSS*/': face + css, '/*JS*/': js, '<!--16-->': layers(7), '<!--10-->': layers(3) }));
+fs.writeFileSync('../pair.html', fill('pair.html', { '/*CSS*/': face + css, '<!--16-->': layers(7), '<!--10-->': layers(3) }));
 for (const f of ['page', 'pair']) console.log(f, Math.round(fs.statSync(`../${f}.html`).size / 1024) + ' KB');
