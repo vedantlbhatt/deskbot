@@ -8,10 +8,14 @@ __pycache__/
 
 # older builds and big previews
 *.bin
-!deskbot-saanjhh-flipped-APP.bin
+!deskbot-album-flipped-APP.bin
 preview-new-eyes.gif
 
 # compiled test programs
 src/robot-source-code/tests/tz_test
 src/robot-source-code/tests/dt_*
 src/robot-source-code/tests/mt_*
+
+# personal: photos and videos stay on this computer
+our-photos/
+*.mp4

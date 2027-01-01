@@ -60,7 +60,7 @@ int main(int c, char **v) {
     m.tap(BUTTONS[3].x + 20, 25); want(m.page == m.pages() - 1, "back from the first page"); m.swipe(SWIPE_RIGHT);
   }
   for (int h : hit) want(h == 1, "each picture is in exactly one place");
-  want(m.tap(560, 25) == H_CLOSE && m.swipe(SWIPE_DOWN) == H_CLOSE && m.tap(200, 25) == H_REDRAW && m.tap(280, 25) == H_SURPRISE && m.tap(490, 25) == H_PHONE, "buttons");
+  want(m.tap(560, 25) == H_CLOSE && m.swipe(SWIPE_DOWN) == H_CLOSE && m.tap(200, 25) == H_REDRAW && m.tap(280, 25) == H_SURPRISE && m.tap(490, 25) == H_PHONE && m.tap(345, 25) == H_PHOTOS, "buttons");
   for (int i = 0; i < 300000; i++) { m.tap(rand() % 600, rand() % 450); m.swipe((Event)(rand() % 7)); want(m.page >= 0 && m.page < m.pages() && m.picked < (int)names.size(), "stays in range"); }
   want(g.off == 0, "nothing is drawn off the screen");
   char l[24]; for (auto &n : names) { label(n.c_str(), l); want(strlen(l) <= 12, "label fits"); }

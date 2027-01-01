@@ -35,6 +35,7 @@ String plain(const String &in, size_t maxChars) {   // maxChars 3..200
 #include "src/vocat/VocatFace.h"   // the animated face of the 2.41-inch robot
 #include "thumbs.h"                // the same, small, for the menu on the screen
 #include "touchmenu.h"
+#include "album.h"                 // the photo album
 #include "esp32s3/rom/miniz.h"      // unpacker in the chip's own ROM
 #include "gallery.h"               // pictures of its faces for the page, made by tests/make_gallery.py
 #endif
@@ -116,7 +117,7 @@ size_t imgFill = 0, stageFill = 0;
 uint16_t *imgStage = nullptr;  // an upload lands here first; a refused upload leaves the shown picture alone
 File imgFile;
 
-enum Mode { MODE_EYES, MODE_IMAGE, MODE_TEXT, MODE_COUNT };
+enum Mode { MODE_EYES, MODE_IMAGE, MODE_TEXT, MODE_COUNT, MODE_ALBUM };   // MODE_COUNT is the countdown; the page counts on this order
 enum Mood { HAPPY, NEUTRAL, SLEEPY, SURPRISED, LOVE, WINK, SAD, MOOD_COUNT };
 const char *MOOD_NAMES[MOOD_COUNT] = {"happy", "neutral", "sleepy", "surprised", "love", "wink", "sad"};
 Mode mode = MODE_EYES;
@@ -485,6 +486,14 @@ void drawImage() {
 #endif
   } else { gfx->fillScreen(0x0000); gfx->setTextSize(SCREEN_MONO ? 1 : 2); gfx->setTextColor(0xFFFF); gfx->setCursor(SCREEN_W / 7 + orbX, SCREEN_H / 2 - 8 + orbY); gfx->print("no picture yet"); }
 }
+#if BOARD == 3
+void drawAlbum() {
+  if (album::load()) { gfx->draw16bitRGBBitmap(0, 0, album::px, SCREEN_W, SCREEN_H); album::shownAt = millis(); return; }
+  gfx->fillScreen(0x0000); gfx->setTextSize(3); gfx->setTextColor(0xFFFF); gfx->setCursor(SCREEN_W / 7 + orbX, SCREEN_H / 2 - 8 + orbY);
+  gfx->print(album::count ? "this photo is broken" : "no photos yet"); album::shownAt = millis();
+}
+void albumShow() { if (mode == MODE_ALBUM) album::turn(1); mode = MODE_ALBUM; moodUntil = 0; dirty = true; saveState(); }   // asked for again: the next photo
+#endif
 void drawCountdown() {
   gfx->fillScreen(0x0000); gfx->setTextColor(0xFFFF);
   long d = daysLeft();
@@ -507,6 +516,9 @@ void render() {
   else if (dirty) {
 #if BOARD == 3
     if (faceOk) { faceWait(); vocat::invalidate(); }  // the eyes' next frame must cover this picture completely
+#endif
+#if BOARD == 3
+    if (mode == MODE_ALBUM) drawAlbum(); else
 #endif
     if (mode == MODE_IMAGE) drawImage(); else if (mode == MODE_COUNT) drawCountdown(); else drawText(); gfx->flush(); dirty = false; }
 }
@@ -534,7 +546,7 @@ void loadImageFromFlash() {
 
 void loadModeMood() {                             // saved mode and mood, checked as bytes before they become enums
   uint8_t md = prefs.getUChar("mode", MODE_EYES), mo = prefs.getUChar("mood", HAPPY);
-  mode = md <= MODE_COUNT ? (Mode)md : MODE_EYES; mood = mo < MOOD_COUNT ? (Mood)mo : HAPPY;
+  mode = md <= (BOARD == 3 ? MODE_ALBUM : MODE_COUNT) ? (Mode)md : MODE_EYES; mood = mo < MOOD_COUNT ? (Mood)mo : HAPPY;
 }
 void react(Mood m, uint32_t ms) { mood = m; moodUntil = millis() + ms; mode = MODE_EYES; }
 bool playNamed(const String &g) {
@@ -669,7 +681,11 @@ String stateJson() {
   s += ",\"menu\":" + String(menuOpen ? 1 : 0) + ",\"taps\":" + String(tapCount) + ",\"tap\":[" + String(tapX) + "," + String(tapY) + "],\"tapRaw\":[" + String(tapRawX) + "," + String(tapRawY) + "],\"touchMap\":" + String(touchMap);
   s += ",\"unitRev\":" + String(unitRev) + ",\"touch\":" + String(touchAddr ? 1 : 0);
 #endif
-  s += ",\"w\":" + String(SCREEN_W) + ",\"h\":" + String(SCREEN_H) + ",\"mono\":" + String(SCREEN_MONO) + ",\"nodUp\":" + String((int)NOD_LIMIT_UP_DEG) + ",\"nodDown\":" + String((int)NOD_LIMIT_DOWN_DEG) + ",\"idle\":" + String(idleMotion ? 1 : 0) + ",\"hasImage\":" + String(imgFill >= IMG_BYTES ? 1 : 0) + ",\"drawMs\":" + String(lpAvgShown) + ",\"drawMaxMs\":" + String(lpMaxShown) + ",\"stepMs\":" + String(stAvgShown) + ",\"stepMaxMs\":" + String(stMaxShown) + "}";
+  s += ",\"w\":" + String(SCREEN_W) + ",\"h\":" + String(SCREEN_H) + ",\"mono\":" + String(SCREEN_MONO) + ",\"nodUp\":" + String((int)NOD_LIMIT_UP_DEG) + ",\"nodDown\":" + String((int)NOD_LIMIT_DOWN_DEG) +
+#if BOARD == 3
+       ",\"album\":" + String(album::count) + ",\"albumAt\":" + String(album::at + 1) + ",\"albumMs\":" + String(album::decodeMs) +
+#endif
+       ",\"idle\":" + String(idleMotion ? 1 : 0) + ",\"hasImage\":" + String(imgFill >= IMG_BYTES ? 1 : 0) + ",\"drawMs\":" + String(lpAvgShown) + ",\"drawMaxMs\":" + String(lpMaxShown) + ",\"stepMs\":" + String(stAvgShown) + ",\"stepMaxMs\":" + String(stMaxShown) + "}";
   return s;
 }
 #if BOARD == 3
@@ -687,10 +703,12 @@ void uiEvent(touchui::Event e, int x, int y) {        // what a finger does
     Hit h = e == TAP ? menu.tap(x, y) : menu.swipe(e);
     if (h == H_SURPRISE) { menu.picked = random(GALLERY_COUNT); menu.tab = menu.picked >= menu.acts; int p = menu.tab ? menu.picked - menu.acts : (menu.picked - 13 + menu.acts) % menu.acts; menu.page = p / PER; }
     if (h == H_PHONE) { menuClose(); phoneShow(); return; }
+    if (h == H_PHOTOS) { menuClose(); if (mode != MODE_ALBUM) albumShow(); return; }
     if (h == H_CLOSE) menuClose(); else if (h != H_NOTHING) menuDirty = true;
     return;
   }
   if (e == HOLD) { touched = true; return; }          // petting: hearts
+  if (mode == MODE_ALBUM && (e == TAP || e == SWIPE_LEFT || e == SWIPE_RIGHT)) { album::turn(e == SWIPE_RIGHT ? -1 : 1); dirty = true; return; }   // swipe up or down: the menu
   if (e != TAP) { menuShow(); return; }
   if (mode != MODE_EYES) { mode = MODE_EYES; saveState(); faceWait(); vocat::invalidate(); return; }   // a picture or a text: back to the eyes
   static const char *const NICE[] = {"Wink", "Laugh", "Surprised", "Shy", "Glee", "Cheeky", "Crosseyed", "Starstruck", "Exclaim"}, *const CROSS[] = {"Annoyed", "Dizzy", "Angry"};
@@ -777,6 +795,9 @@ void setupWeb() {
   }, handleUpload);
   server.on("/api/mode", HTTP_POST, []() {
     String m = server.arg("m");
+#if BOARD == 3
+    if (m == "album") { albumShow(); ok(); return; }
+#endif
     if (m == "eyes") mode = MODE_EYES; else if (m == "image") mode = MODE_IMAGE; else if (m == "text") mode = MODE_TEXT; else if (m == "count") mode = MODE_COUNT;
     dirty = true; saveState(); ok();
   });
@@ -786,6 +807,17 @@ void setupWeb() {
     moodUntil = 0; mode = MODE_EYES; saveState(); ok();
   });
 #if BOARD == 3
+  server.on("/api/album", HTTP_POST, []() {            // ?n=1 with a JPEG: save it as photo 1; ?clear=1: remove them all
+    const char *bad = nullptr;
+    if (server.arg("clear") == "1") album::clearAll(); else bad = album::uploadSave(server.arg("n").toInt());
+    lastCommand = millis(); if (mode == MODE_ALBUM) dirty = true;
+    server.send(bad ? 400 : 200, "application/json", bad ? String("{\"error\":\"") + bad + "\"}" : stateJson());
+  }, []() {
+    HTTPUpload &up = server.upload();
+    if (up.status == UPLOAD_FILE_START) album::uploadStart();
+    else if (up.status == UPLOAD_FILE_WRITE) album::uploadSome(up.buf, up.currentSize);
+    else if (up.status == UPLOAD_FILE_ABORTED) { album::rawLen = 0; album::tooBig = true; }
+  });
   server.on("/api/shows", HTTP_GET, []() {             // names for the page's list
     String s = "{\"acts\":["; for (int i = 0; i < vocat::actCount(); i++) s += String(i ? ",\"" : "\"") + vocat::actName(i) + "\"";
     s += "],\"faces\":["; for (int i = 0; i < vocat::faceCount(); i++) s += String(i ? ",\"" : "\"") + vocat::faceName(i) + "\"";
@@ -1074,6 +1106,9 @@ void setup() {
   tzMin = prefs.getInt("tz", 0); tzSet = prefs.isKey("tz"); tzParse(prefs.getString("tzs", "")); quietFrom = prefs.getInt("qFrom", -1); quietTo = prefs.getInt("qTo", -1);
   cdAt = prefs.getLong("cdAt", 0); cdDay = prefs.getLong("cdDay", -1); cdLabel = plain(prefs.getString("cdLabel", ""), 24);
   if (imgBuf) loadImageFromFlash();
+#if BOARD == 3
+  album::recount(); if (album::count) album::at = random(album::count);
+#endif
   txImg = (uint8_t *)bigAlloc(pairlink::RIMG_BYTES); pairRx.img = (uint8_t *)bigAlloc(pairlink::RIMG_BYTES);
   pairCode = prefs.getString("pair", ""); if (pairCode.length() && !pairlink::validCode(pairCode.c_str())) pairCode = ""; pairBroker = prefs.getString("broker", PAIR_BROKER); { char h[64]; if (!textclean::hostOnly(pairBroker.c_str(), h, sizeof h) || pairBroker.length() >= 64 || strlen(h) != pairBroker.length()) pairBroker = PAIR_BROKER; }
 
@@ -1142,6 +1177,9 @@ void loop() {
     static long shownDays = -100; long d = daysLeft(); if (mode == MODE_COUNT && d != shownDays) { shownDays = d; dirty = true; }
     if (mode == MODE_COUNT && d == DAYS_OVER) { mode = MODE_EYES; dirty = true; saveState(); }   // the day after: back to the eyes
   }
+#if BOARD == 3
+  if (mode == MODE_ALBUM && !menuOpen && !phoneOpen && !quietActive && album::count > 1 && !dirty && now - album::shownAt > album::NEXT_MS) { album::turn(1); dirty = true; }
+#endif
   touchPoll();
   if (touched) { touched = false; static uint32_t lastPet = 0; if (now - lastPet > 1500) { lastPet = now; react(LOVE, 4000); PLAY(G_LOVE); addons::armsPlay("hug"); addons::glowPulse(0xFF3070, 4000); lastCommand = now; pairSend(pairlink::POKE); } }
   if (moodUntil && (int32_t)(now - moodUntil) > 0) { moodUntil = 0; loadModeMood(); dirty = true; }

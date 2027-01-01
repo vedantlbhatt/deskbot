@@ -35,9 +35,9 @@ struct Tracker {                       // feed it every reading; it answers with
 // ---- the menu: 4 x 3 pictures a page, big buttons on top
 const int HEAD = 58, CW = 150, CH = 122, COLS = 4, ROWS = 3, PER = COLS * ROWS;
 struct Button { int16_t x, w; const char *text; };
-const int NB = 7;
-const Button BUTTONS[NB] = {{4, 142, "Animations"}, {150, 74, "Faces"}, {228, 106, "Surprise"}, {338, 52, "<"}, {394, 52, ">"}, {450, 78, "Phone"}, {532, 64, "X"}};
-enum Hit { H_NOTHING, H_REDRAW, H_PICK, H_SURPRISE, H_PHONE, H_CLOSE };
+const int NB = 8;
+const Button BUTTONS[NB] = {{2, 124, "Animations"}, {130, 72, "Faces"}, {206, 98, "Surprise"}, {388, 44, "<"}, {436, 44, ">"}, {484, 62, "Phone"}, {550, 48, "X"}, {308, 76, "Photos"}};
+enum Hit { H_NOTHING, H_REDRAW, H_PICK, H_SURPRISE, H_PHONE, H_PHOTOS, H_CLOSE };
 
 struct Menu {
   int acts = 0, faces = 0, tab = 0, page = 0, picked = -1;
@@ -56,6 +56,7 @@ struct Menu {
       if (b == 2) return H_SURPRISE;
       if (b == 5) return H_PHONE;
       if (b == 6) return H_CLOSE;
+      if (b == 7) return H_PHOTOS;
       turn(b == 3 ? -1 : 1); return H_REDRAW;
     }
     int c = x / CW, r = (y - HEAD) / CH; if (c >= COLS || r >= ROWS) return H_NOTHING;

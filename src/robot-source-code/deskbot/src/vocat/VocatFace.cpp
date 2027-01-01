@@ -68,7 +68,7 @@ void live() {
 bool begin(uint32_t seed) {
   if (!canvas[0].begin() || !canvas[1].begin()) return false;
   rng.seed(seed);
-  face.begin(seed ^ 0x5EEDu, EX_ASLEEP);             // wakes up from sleep when the robot starts
+  face.begin(seed ^ 0x5EEDu, EX_HAPPY);              // starts awake
   homeDirty = true;
   return true;
 }
