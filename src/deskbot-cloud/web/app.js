@@ -60,7 +60,8 @@ async function follow() { next = [px, py]; if (sending) return; sending = true; 
 head.onpointerdown = e => { if (head.classList.contains('editing')) return; holding = [e.clientX, e.clientY, px, py]; head.setPointerCapture(e.pointerId); };
 head.onpointermove = e => { if (!holding) return; aim(lim(holding[2] + (e.clientX - holding[0]) / 3, -TURN, TURN), lim(holding[3] - (e.clientY - holding[1]) / 8, -DOWN, UP)); follow(); };
 head.onpointerup = head.onpointercancel = () => { holding = null; };
-head.ondblclick = () => { if (!head.classList.contains('editing')) { aim(0, 0); follow(); tip('Facing forward'); } };
+const center = () => { if (head.classList.contains('editing')) return; holding = null; aim(0, 0); follow(); tip('Facing forward'); };
+head.ondblclick = $('#center').onclick = center;
 head.onkeydown = e => { const d = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 2], ArrowDown: [0, -2] }[e.key]; if (!d || e.target !== head || head.classList.contains('editing')) return; e.preventDefault(); aim(lim(px + d[0], -TURN, TURN), lim(py + d[1], -DOWN, UP)); follow(); };
 
 // ---- faces

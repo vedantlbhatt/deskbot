@@ -21,6 +21,7 @@ main{height:100dvh;min-height:560px;max-width:520px;margin:auto;display:grid;gri
 .neck{width:20%;height:26px;margin-top:-6px;filter:brightness(.86)}
 .base{width:66%;min-height:54px;border-radius:16px 16px 22px 22px;display:grid;place-items:center;padding:8px 14px;text-align:center;box-shadow:0 20px 26px -16px #8d2a55a0,inset 0 2px 0 #ffffff70}
 .base b{font-weight:600;font-size:12px}
+.base:has(#center){width:88%;grid-template-columns:1fr auto;gap:10px;padding:7px 7px 7px 16px;text-align:left;justify-items:start}#center{min-height:44px;border:0;border-radius:14px;padding:0 16px;background:var(--glass);color:var(--glow);font-weight:600;font-size:12px}#center:active{transform:translateY(1px)}.head.editing~.base #center{visibility:hidden}
 /* what you can do */
 .panel{display:grid;gap:12px;min-width:0}.panel>[data-p]{height:104px;min-width:0}.panel>div[data-p]:not(.swiper){display:grid;place-items:center;text-align:center}
 .swiper{width:calc(100% + 32px);margin:0 -16px}.swiper-slide{width:116px}
