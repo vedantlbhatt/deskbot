@@ -12,13 +12,14 @@ A desk robot with animated eyes on a Waveshare ESP32-S3-Touch-AMOLED-2.41 (600x4
 | `src/robot-source-code/tests/` | Checks that run on a computer |
 | `src/deskbot-cloud/` | The website that connects a phone to the robot (Node, no dependencies) |
 | `src/original-deskbot/` | The software as it was before the changes here |
-| `deskbot-saanjhh-flipped-APP.bin` | Ready-made build for a screen mounted upside down |
+| `deskbot-album-flipped-APP.bin` | Ready-made build for a screen mounted upside down |
 
-The ready-made build is slightly older than the source: the robot's own page in it lacks the newest Send button messages. The website has them.
+The ready-made build is slightly older than the source: the robot's own page in it lacks the card for adding photos. The website has it.
 
 ## Using it
 
 - Tap the screen for the menu: animations, faces, a surprise, and **Phone**.
+- **Photos** in that menu shows the album. Tap or swipe sideways for the next photo, swipe up or down for the menu.
 - To connect a phone, tap **Phone** on the robot, open the website and type the 6-digit code. Each code works once.
 - Hold a finger on the Phone screen to disconnect every phone.
 - With no known WiFi, the robot opens its own setup network, "Deskbot-Setup".
@@ -28,6 +29,18 @@ The ready-made build is slightly older than the source: the robot's own page in 
 The robot keeps an encrypted connection open to the website and asks for work. The website hands it each tap from the phone, and the robot passes it to its own web server. Nothing has to be opened on the home router.
 
 The robot identifies itself with a secret made on its own chip. A phone gets a signed cookie after pairing.
+
+## The website
+
+One screen, shaped like the robot: drag its head to turn the real one, flick through the faces, add photos, or write and draw on its screen. Settings such as calibration and quiet hours are on the robot's own page, at its address on the home WiFi.
+
+## Photo album
+
+The robot keeps up to 60 photos in its own storage, never in this repo or on the website. Add them on the website, which crops them to fit. To send a folder of 600x450 JPEGs over the home WiFi instead:
+
+```bash
+bash src/robot-source-code/send_photos.sh ROBOT_ADDRESS FOLDER
+```
 
 ## Building the robot software
 
@@ -62,7 +75,15 @@ cd src/deskbot-cloud
 KEY=$(openssl rand -hex 32) LOCAL=1 node server.js
 ```
 
-It is hosted on Railway. Publish changes with `railway up` from that folder. After changing the robot's `page.h`, run `python3 make_page.py` first (needs Pillow).
+It is hosted on Railway. Publish changes with `railway up` from that folder. The page is made from `web/`:
+
+```bash
+cd src/deskbot-cloud/web
+npm install
+npm run build
+```
+
+After changing the robot's `gallery.h`, run `python3 make_page.py` in `src/deskbot-cloud` (needs Pillow).
 
 ## Checks
 
@@ -76,3 +97,5 @@ node src/deskbot-cloud/test.js
 ## Credits
 
 The eyes and animations come from [VoCat Eyes](https://github.com/velxio/cute-desktop-robot) by Velxio, under the MIT License (`src/robot-source-code/deskbot/src/vocat/LICENSE`).
+
+The website uses [Swiper](https://swiperjs.com) and [perfect-freehand](https://github.com/steveruizok/perfect-freehand) (MIT), and the [Unbounded](https://github.com/w3f/unbounded) typeface (SIL Open Font License).
