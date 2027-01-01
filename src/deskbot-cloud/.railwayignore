@@ -1,2 +1,4 @@
 test.js
 make_page.py
+web/
+.gitignore

@@ -7,9 +7,9 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const KEY = process.env.KEY, PORT = process.env.PORT || 8080, LOCAL = process.env.LOCAL === '1';
 if (!KEY || KEY.length < 32) { console.error('KEY is missing'); process.exit(1); }
 const read = f => fs.readFileSync(path.join(__dirname, f));
-const PAGE = read('page.html'), GALLERY = read('gallery.webp'), ICON = read('icon.png');
+const PAGE = read('page.html'), PAIR = read('pair.html'), GALLERY = read('gallery.webp'), ICON = read('icon.png');
 const HOLD = 25000, MAX_BODY = 1200000, CODE_MS = 5 * 60000;
-const PATHS = /^\/api\/(state|shows|image|mode|mood|show|text|move|gesture|arms|glow|drive|config|countdown)$/;   // not: pair, partner, tap
+const PATHS = /^\/api\/(state|shows|image|mode|mood|show|text|move|gesture|arms|glow|drive|config|countdown|album)$/;   // not: pair, partner, tap
 const robots = new Map();              // id -> {id, seen, wait, queue, busy, code, codeAt, paired}
 let nextId = 1;
 
@@ -81,12 +81,6 @@ function phoneOf(req) {
   const m = /(?:^|;\s*)phone=([0-9a-f]{64})\.([0-9a-f]{64})(?:;|$)/.exec(req.headers.cookie || '');
   return m && same(m[2], sign(m[1])) ? m[1] : null;
 }
-const PAIR = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Deskbot</title><link rel="apple-touch-icon" href="/icon.png"><meta name="apple-mobile-web-app-title" content="Deskbot">
-<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0 auto;font:17px system-ui,sans-serif;background:#14110f;color:#f3ede4;padding:24px 16px;max-width:420px}img{width:120px;border-radius:26px;display:block;margin:24px auto}h1{font-size:24px;text-align:center}ol{line-height:1.6;padding-left:22px}
-input{width:100%;font:600 34px ui-monospace,monospace;letter-spacing:.25em;text-align:center;border:2px solid #3a312a;border-radius:14px;background:#211c18;color:inherit;padding:14px}button{width:100%;margin-top:12px;font:600 18px system-ui;border:0;border-radius:14px;padding:16px;background:#e07a3f;color:#14110f}#m{min-height:24px;text-align:center;margin-top:12px;color:#ffb48a}</style></head><body>
-<img src="/icon.png" alt=""><h1>Connect to your robot</h1><ol><li>Swipe on the robot's screen.</li><li>Tap <b>Phone</b> at the top.</li><li>Type the code it shows here.</li></ol>
-<form><input id="c" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-label="Code"><button>Connect</button></form><div id="m" role="status"></div>
-<script>const m=document.querySelector('#m');document.querySelector('form').onsubmit=async e=>{e.preventDefault();m.textContent='Connecting…';try{const r=await fetch('/pair',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:document.querySelector('#c').value.trim()})});const j=await r.json();if(r.ok)location.reload();else m.textContent=j.error;}catch(x){m.textContent='No internet?';}};</script></body></html>`;
 async function pair(req, res) {
   const a = addr(req); if ((misses.get(a) || 0) >= 5 || missAll >= 60) return json(res, 429, { error: 'Too many wrong codes. Try again in 10 minutes.' });
   let code = ''; try { code = String(JSON.parse(await body(req, 1000)).code || ''); } catch (e) {}

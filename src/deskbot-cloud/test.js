@@ -17,9 +17,10 @@ const pair = (c, ip = '1.1.1.1') => fetch(B + '/pair', { method: 'POST', headers
   assert.equal((await pair('000000')).status, 400);
   const ok = await pair('123456'); assert.equal(ok.status, 200); const cookie = ok.headers.get('set-cookie').split(';')[0], h = { cookie };
   await sleep(200); assert.equal(paired, 1); assert.equal((await pair('123456')).status, 400);                  // once only
-  assert((await (await fetch(B + '/', { headers: h })).text()).includes('id="gal"'));
+  assert((await (await fetch(B + '/', { headers: h })).text()).includes('id="deck"'));
   assert.equal((await (await fetch(B + '/api/state', { headers: h })).json()).echo, 0);
   assert.equal((await (await fetch(B + '/api/image', { method: 'POST', headers: h, body: Buffer.alloc(540200, 7) })).json()).echo, 540200);
+  assert.equal((await (await fetch(B + '/api/album', { method: 'POST', headers: h, body: Buffer.alloc(200000, 7) })).json()).echo, 200000); assert.equal((await fetch(B + '/api/album', { method: 'POST', body: 'x' })).status, 401);
   const many = await Promise.all([...Array(15)].map((_, i) => fetch(B + '/api/show', { method: 'POST', headers: h, body: new URLSearchParams({ n: 'x' + i }) }))); assert(many.every(r => r.status === 200));
   assert.equal((await fetch(B + '/api/pair', { method: 'POST', headers: h })).status, 404); assert.equal((await fetch(B + '/api/../r/x', { headers: h })).status, 404);
   assert.equal((await fetch(B + '/api/show', { method: 'POST', headers: { ...h, origin: 'https://evil.example' } })).status, 403);

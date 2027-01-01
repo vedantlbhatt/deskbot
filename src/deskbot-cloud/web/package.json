@@ -1,0 +1,1 @@
+{"name":"deskbot-web","private":true,"scripts":{"build":"node build.js"},"devDependencies":{"@fontsource-variable/unbounded":"^6.0.2","esbuild":"^0.28.2","perfect-freehand":"^1.2.3","swiper":"^14.6.0"}}

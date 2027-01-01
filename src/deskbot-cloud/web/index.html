@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Deskbot</title>
+<link rel="apple-touch-icon" href="/icon.png"><meta name="theme-color" content="#ffc2d9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Deskbot">
+<!-- Open source inside: Swiper (MIT), perfect-freehand (MIT), Unbounded typeface (OFL) --><style>/*CSS*/</style></head><body>
+<main>
+<section class="stage">
+ <div class="bot" id="bot">
+  <div class="head" id="head" tabindex="0" role="group" aria-label="Robot head. Drag it, or use the arrow keys, to turn it.">
+   <div class="glass"><i id="eyes"></i><canvas id="ink" width="600" height="450" hidden></canvas><textarea id="say" maxlength="160" placeholder="type here" aria-label="Message" hidden></textarea><p id="note" hidden></p></div>
+  </div><div class="neck"></div><div class="base"><b id="status" role="status">Waking up…</b></div>
+ </div>
+</section>
+<section class="panel">
+ <div data-p="faces" id="deck" class="swiper"><div class="swiper-wrapper"></div></div>
+ <div data-p="photos" hidden><p class="big" id="count"></p></div>
+ <div data-p="write" hidden><p class="hint">Write on its face, then send.</p></div>
+ <div data-p="draw" hidden><div class="inks" id="inks"></div></div>
+ <div class="acts">
+  <span data-p="faces"><button id="lucky">Surprise me</button><button id="idle" aria-pressed="false">Look around</button></span>
+  <span data-p="photos" hidden><button id="ashow">Show album</button><label class="go" id="addl">Add photos<input id="afiles" type="file" accept="image/*" multiple></label></span>
+  <span data-p="write" hidden><button id="wclear">Clear</button><button class="go" id="wsend">Send</button></span>
+  <span data-p="draw" hidden><button id="dclear">Clear</button><button class="go" id="dsend">Send</button></span>
+ </div>
+</section>
+<nav class="dock"><button data-t="faces" class="on">Faces</button><button data-t="photos">Photos</button><button data-t="write">Write</button><button data-t="draw">Draw</button></nav>
+</main><script>/*JS*/</script></body></html>
